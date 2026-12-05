@@ -144,6 +144,20 @@ fence CP_MEM_WRITE a RAM, SMMU en bypass, buffers contiguos del pool). Las rutas
 Parche 1020: subir el reloj de ~267 a ~400 MHz (vincegpucfg=0x501) **no cambió el tiempo de frame**;
 el coste real es `dc civac` (~170000 por frame de 11 MiB) + `IOSleep(1)` en los fences + glFinish().
 
+## vince: WORKING COPIES policy (2026-12-05)
+
+Agreed with user: the clean baseline (`artifacts/ios-root.simg` / `.img`) is SACRED — never modify.
+All graphics work happens on copies:
+- `research/ios-root-work.img` (16 GiB raw HFS+) — editable working image
+- `research/ios-root-work.simg` (12 GiB sparse) — for flashing tests
+Both were copied from the originals with identical sha256 on 2026-12-05. Regenerate the work .simg from
+the work .img with `img2simg` after each change, flash ONLY that to userdata. If a test breaks the phone,
+reflash `artifacts/ios-root.simg` (the clean original) to recover in ~12 min. Never flash a work image
+permanently until it has been validated.
+
+Current known-good flashed state: `artifacts/ios-root.simg` in userdata + `boot-60.img` in boot (2026-12-05
+16:31 UTC). Screen is correct with this combination.
+
 ## vince: root cause of the stretched/pixelated/B&W screen — MG cache in userdata (2026-12-05)
 
 CONFIRMED lesson: changing the boot image/kernel never fixed the bad display because the problem was NOT in
