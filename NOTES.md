@@ -144,6 +144,17 @@ fence CP_MEM_WRITE a RAM, SMMU en bypass, buffers contiguos del pool). Las rutas
 Parche 1020: subir el reloj de ~267 a ~400 MHz (vincegpucfg=0x501) **no cambió el tiempo de frame**;
 el coste real es `dc civac` (~170000 por frame de 11 MiB) + `IOSleep(1)` en los fences + glFinish().
 
+## vince: performance observation after clean reflash (2026-12-05/06)
+
+User reports performance after reflashing the CLEAN root (`artifacts/ios-root.simg`) + `boot-60.img` is
+**much better than before**. Plausible explanation (hypothesis, not measured): the clean root has no
+`libtopaz-gl.dylib`/Mesa installed, so the EAGL hooks never load and CoreAnimation uses its own highly
+optimised software renderer (CA::OGL::SWContext) instead of Mesa OSMesa/FD506. The earlier "GPU render"
+path paid ~170000 dc civac per 11 MiB frame in `cacheSync`/`vince_surface_sync` plus a glFinish; that
+overhead was likely worse than CA's SWContext. adreno=11 in the boot args does nothing without a user client.
+Consequence: do NOT reintroduce the Mesa/topaz userland into the working copy expecting a speedup — the
+baseline to beat is now CA's SW renderer. Any GPU work must eliminate the cache maintenance first.
+
 ## vince: WORKING COPIES policy (2026-12-05)
 
 Agreed with user: the clean baseline (`artifacts/ios-root.simg` / `.img`) is SACRED — never modify.
