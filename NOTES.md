@@ -144,6 +144,17 @@ fence CP_MEM_WRITE a RAM, SMMU en bypass, buffers contiguos del pool). Las rutas
 Parche 1020: subir el reloj de ~267 a ~400 MHz (vincegpucfg=0x501) **no cambió el tiempo de frame**;
 el coste real es `dc civac` (~170000 por frame de 11 MiB) + `IOSleep(1)` en los fences + glFinish().
 
+## vince: FAILED experiment — vincecache=0 (2026-12-05 17:16 UTC)
+
+Installed the GPU userland on `research/ios-root-work.img` (Mesa libOSMesa.8.dylib + libtopaz-gl.dylib +
+backboardd-wrap, verified sizes via hfsplus), regenerated `research/ios-root-work.simg` (sha256 b7fecd52...),
+flashed it to userdata + `boot-nocache.img` with `vinceplace=1 vincecache=0` (no dc civac cache maintenance).
+Result: user reports screen BAD and performance BAD. Discarded immediately: at 17:54 UTC reflashed the
+known-good pair `artifacts/ios-root.simg` + `boot-60.img` (both OK, rebooted).
+
+Conclusion: removing `vincecache` does NOT help; without copyback the userland path breaks. The clean root's
+CA software renderer remains the baseline to beat. Do not retry vincecache=0. Work copy stays for other tests.
+
 ## vince: performance observation after clean reflash (2026-12-05/06)
 
 User reports performance after reflashing the CLEAN root (`artifacts/ios-root.simg`) + `boot-60.img` is
