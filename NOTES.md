@@ -144,6 +144,27 @@ fence CP_MEM_WRITE a RAM, SMMU en bypass, buffers contiguos del pool). Las rutas
 Parche 1020: subir el reloj de ~267 a ~400 MHz (vincegpucfg=0x501) **no cambió el tiempo de frame**;
 el coste real es `dc civac` (~170000 por frame de 11 MiB) + `IOSleep(1)` en los fences + glFinish().
 
+## vince: root cause of the stretched/pixelated/B&W screen — MG cache in userdata (2026-12-05)
+
+CONFIRMED lesson: changing the boot image/kernel never fixed the bad display because the problem was NOT in
+the kernel. It was a stale `com.apple.MobileGestalt.plist` in userdata holding screen answers from the @2x
+experiments (canvas 828x1792, display-scale=2). Evidence: log 1028b.txt showed
+`redwood-gl: ... biggest texture 828 x 1792` while the same boot printed
+`VINCE FB: ... frames 1125x2436`. The compositor rendered @2x, the panel presented @3x, and the scaler stretched
+one into the other (large pixels, distorted image, console text mixed in, rdar:45025538). Zeroing the plist's
+`bplist00` magic forces MobileGestalt to rebuild answers from the ADT. The cache FILE MOVES between flashes
+(block 3145827 in older roots, 3115170, then 3117290 on 27-Nov) — always parse the HFS+ catalog to find it.
+
+RULE: whenever the ADT canvas / display-scale changes, clear the MG cache OR reflash a clean userdata.
+Rebuilding/patching/flashing only `boot` cannot fix a stale userland answer.
+
+On 2026-12-05 16:31 UTC, after the user erased userdata, reflashed BOTH:
+- `artifacts/ios-root.simg` (clean iOS root, sha256 a2072c70...) to userdata (24/24 chunks OK)
+- `boot-60.img` (sha256 bd42455f...) to boot (3x canvas, GPU render, no hwaccel)
+This is the clean baseline going forward: no stale MG answers, no GPU userland installed.
+Rejected images: boot-2x-* (rdar/giant icons), boot-3x-vig0 (tiny image), boot-1028/1028b (no visual gain),
+boot-neon (unproven), and any vincezero/1026 (MDP left in VIG0 / slow flips).
+
 ## vince: CURRENT GOOD IMAGE — 2026-11-26 16:19 UTC (GPU render, no hwaccel)
 
 User clarified they wanted the image with GPU rendering active but WITHOUT the vinceplace zero-copy
